@@ -3,7 +3,18 @@
     "description": "Official Statamic addon for the Compressor API: compress images, video, audio and documents in asset containers.",
     "type": "statamic-addon",
     "license": "MIT",
-    "keywords": ["compressor", "compression", "statamic", "statamic-addon", "assets", "image", "video", "audio", "pdf", "optimize"],
+    "keywords": [
+        "compressor",
+        "compression",
+        "statamic",
+        "statamic-addon",
+        "assets",
+        "image",
+        "video",
+        "audio",
+        "pdf",
+        "optimize"
+    ],
     "homepage": "https://compressor.app",
     "authors": [
         {
