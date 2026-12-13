@@ -18,7 +18,7 @@
     },
     "require": {
         "php": "^8.3",
-        "compressor-app/compressor-laravel": "^0.1",
+        "compressor-app/compressor-laravel": "^0.2",
         "statamic/cms": "^6.0"
     },
     "require-dev": {
