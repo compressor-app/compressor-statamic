@@ -1,0 +1,76 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Compress On Upload
+    |--------------------------------------------------------------------------
+    |
+    | Compress an asset when it is uploaded or reuploaded. Nothing is sent
+    | until an API key is set (COMPRESSOR_API_KEY). The control panel action
+    | and the compressor:assets command work with this turned off.
+    |
+    */
+
+    'on_upload' => env('COMPRESSOR_ON_UPLOAD', true),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Asset Containers
+    |--------------------------------------------------------------------------
+    |
+    | Handles of the asset containers to compress. Leave both lists empty for
+    | all containers. "only" limits compression to the listed containers,
+    | "except" leaves the listed containers out.
+    |
+    */
+
+    'containers' => [
+        'only' => [],
+        'except' => [],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Files To Skip
+    |--------------------------------------------------------------------------
+    |
+    | Assets that are never sent to the API. Extensions are written without
+    | the dot. A MIME type is either complete ("image/gif") or a whole group
+    | ("video/*"). Sizes are in bytes; set "max_size" to the largest file of
+    | your plan to keep larger files from being uploaded and refused.
+    |
+    */
+
+    'skip' => [
+        'extensions' => [],
+        'mime_types' => [],
+    ],
+
+    'min_size' => 10 * 1024,
+
+    'max_size' => null,
+
+    /*
+    |--------------------------------------------------------------------------
+    | API Options
+    |--------------------------------------------------------------------------
+    |
+    | The settings of the API, as in its documentation, grouped by the kind of
+    | file: image, video, audio, document. Without options a file is made
+    | smaller in its own format.
+    |
+    | An asset is compressed in place, so an "output.format" is refused: it
+    | would change the path of the asset and break every reference to it.
+    |
+    | 'options' => [
+    |     'image' => ['compression' => 'high'],
+    |     'video' => ['compression' => 'medium'],
+    | ],
+    |
+    */
+
+    'options' => [],
+
+];

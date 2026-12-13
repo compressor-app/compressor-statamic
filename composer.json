@@ -1,0 +1,65 @@
+{
+    "name": "compressor-app/compressor-statamic",
+    "description": "Official Statamic addon for the Compressor API: compress images, video, audio and documents in asset containers.",
+    "type": "statamic-addon",
+    "license": "MIT",
+    "keywords": ["compressor", "compression", "statamic", "statamic-addon", "assets", "image", "video", "audio", "pdf", "optimize"],
+    "homepage": "https://compressor.app",
+    "authors": [
+        {
+            "name": "Compressor",
+            "homepage": "https://compressor.app"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/compressor-app/compressor-statamic/issues",
+        "source": "https://github.com/compressor-app/compressor-statamic",
+        "docs": "https://compressor.app/docs/api/getting-started"
+    },
+    "require": {
+        "php": "^8.3",
+        "compressor-app/compressor-laravel": "^0.1",
+        "statamic/cms": "^6.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.14",
+        "orchestra/testbench": "^10.8 || ^11.0",
+        "phpunit/phpunit": "^11.5.3 || ^12.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Compressor\\Statamic\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Compressor\\Statamic\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "statamic": {
+            "name": "Compressor",
+            "description": "Compress the files in your asset containers with the Compressor API."
+        },
+        "laravel": {
+            "providers": [
+                "Compressor\\Statamic\\ServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse",
+        "lint": "pint --test",
+        "format": "pint"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pixelfear/composer-dist-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
