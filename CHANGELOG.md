@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/compressor-app/compressor-statamic/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* a Compression column in the asset list and a savings panel in the asset editor ([db38655](https://github.com/compressor-app/compressor-statamic/commit/db386550b4d31e93854243fd62172497151e0472))
+* paste the API key in the settings with an instant check, and offer Compress only on assets that are not compressed ([ae95a30](https://github.com/compressor-app/compressor-statamic/commit/ae95a30eb341dc024ebcaaa14b666da6cbf1067d))
+
 ## [0.2.0](https://github.com/compressor-app/compressor-statamic/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
