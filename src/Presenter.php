@@ -20,20 +20,39 @@ class Presenter
 
     /**
      * The figures, in the order they are shown: label, value, description,
-     * and whether the figure is a warning.
+     * whether the figure is a warning, and for a figure that is a share,
+     * the percentage its bar is filled to.
      *
-     * @return array<int, array{label: string, value: string, description: string, warning: bool}>
+     * @param  array{compressed: int, eligible: int}|null  $coverage  How many of the assets that can be compressed are compressed. Counting them means reading every asset, so the dashboard widget leaves it out.
+     * @return array<int, array{label: string, value: string, description: string, warning: bool, progress: int|null}>
      */
-    public function figures(): array
+    public function figures(?array $coverage = null): array
     {
         $totals = $this->stats->totals();
+        $percent = Report::percent($totals['saved'], $totals['before']);
 
         $figures = [[
             'label' => __('compressor-statamic::messages.stats.saved'),
             'value' => self::size($totals['saved']),
-            'description' => trans_choice('compressor-statamic::messages.stats.saved_description', $totals['assets'], ['count' => $totals['assets']]),
+            'description' => $totals['assets'] > 0 && $percent > 0
+                ? trans_choice('compressor-statamic::messages.stats.saved_percent', $totals['assets'], ['count' => $totals['assets'], 'percent' => $percent])
+                : trans_choice('compressor-statamic::messages.stats.saved_description', $totals['assets'], ['count' => $totals['assets']]),
             'warning' => false,
+            'progress' => null,
         ]];
+
+        if ($coverage !== null) {
+            $figures[] = [
+                'label' => __('compressor-statamic::messages.stats.coverage'),
+                'value' => (string) Number::percentage($coverage['eligible'] > 0 ? $coverage['compressed'] / $coverage['eligible'] * 100 : 0, 0),
+                'description' => __('compressor-statamic::messages.stats.coverage_description', [
+                    'compressed' => $coverage['compressed'],
+                    'eligible' => $coverage['eligible'],
+                ]),
+                'warning' => false,
+                'progress' => $coverage['eligible'] > 0 ? (int) round($coverage['compressed'] / $coverage['eligible'] * 100) : 0,
+            ];
+        }
 
         if (! $this->settings->configured()) {
             return [...$figures, $this->notice('key_missing')];
@@ -53,15 +72,17 @@ class Presenter
         $used = (int) ($quota['used'] ?? 0);
         $remaining = (int) ($quota['remaining'] ?? 0);
         $resetsAt = $quota['resets_at'] ?? null;
+        $share = $limit > 0 ? min(100, $used / $limit * 100) : 0;
 
         return [...$figures, [
             'label' => __('compressor-statamic::messages.stats.quota_used'),
-            'value' => (string) Number::percentage($limit > 0 ? min(100, $used / $limit * 100) : 0, 0),
+            'value' => (string) Number::percentage($share, 0),
             'description' => __('compressor-statamic::messages.stats.quota_used_description', [
                 'used' => self::size($used),
                 'limit' => self::size($limit),
             ]),
             'warning' => false,
+            'progress' => (int) round($share),
         ], [
             'label' => __('compressor-statamic::messages.stats.quota_remaining'),
             'value' => self::size($remaining),
@@ -73,6 +94,7 @@ class Presenter
                 default => __('compressor-statamic::messages.stats.quota_month'),
             },
             'warning' => $remaining <= 0,
+            'progress' => null,
         ]];
     }
 
@@ -97,7 +119,7 @@ class Presenter
     }
 
     /**
-     * @return array{label: string, value: string, description: string, warning: bool}
+     * @return array{label: string, value: string, description: string, warning: bool, progress: int|null}
      */
     protected function notice(string $key, bool $warning = true): array
     {
@@ -106,6 +128,7 @@ class Presenter
             'value' => __('compressor-statamic::messages.stats.'.$key),
             'description' => __('compressor-statamic::messages.stats.'.$key.'_description'),
             'warning' => $warning,
+            'progress' => null,
         ];
     }
 }

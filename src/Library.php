@@ -61,11 +61,7 @@ class Library
      */
     public function queue(?string $container = null, bool $force = false, bool $dryRun = false): ?array
     {
-        if ($container === null) {
-            $containers = AssetContainer::all();
-        } elseif (($found = AssetContainer::find($container)) !== null) {
-            $containers = [$found];
-        } else {
+        if (($containers = $this->containers($container)) === null) {
             return null;
         }
 
@@ -95,6 +91,89 @@ class Library
         }
 
         return $result;
+    }
+
+    /**
+     * Puts the compressed assets back to their originals, in one container
+     * or in all of them.
+     *
+     * @param  bool  $dryRun  Count without reverting.
+     * @return int|null How many assets were reverted, or null when there is no such container.
+     */
+    public function revert(?string $container = null, bool $dryRun = false): ?int
+    {
+        if (($containers = $this->containers($container)) === null) {
+            return null;
+        }
+
+        $reverted = 0;
+
+        foreach ($containers as $each) {
+            foreach ($this->assets($each) as $asset) {
+                if ($this->compressor->canRevert($asset) && ($dryRun || $this->compressor->revert($asset))) {
+                    $reverted++;
+                }
+            }
+        }
+
+        return $reverted;
+    }
+
+    /**
+     * Records on the assets that their originals are gone, so that "Revert
+     * to original" is no longer offered for them.
+     */
+    public function forgetOriginals(): void
+    {
+        foreach (AssetContainer::all() as $container) {
+            foreach ($this->assets($container) as $asset) {
+                $marker = $this->compressor->marker($asset);
+
+                if (! empty($marker['original'])) {
+                    $asset->set(AssetCompressor::MARKER, [...$marker, 'original' => false]);
+                    $asset->saveQuietly();
+                }
+            }
+        }
+    }
+
+    /**
+     * Every compressed asset with what its compression saved, for the report.
+     *
+     * @return \Generator<int, array{container: string, path: string, kind: string, original_size: int, size: int, saved: int, at: int, job: string}>
+     */
+    public function compressed(): \Generator
+    {
+        foreach (AssetContainer::all() as $container) {
+            foreach ($this->assets($container) as $asset) {
+                if (($marker = $this->compressor->marker($asset)) === null) {
+                    continue;
+                }
+
+                yield [
+                    'container' => (string) $container->handle(),
+                    'path' => (string) $asset->path(),
+                    'kind' => Stats::kind($asset),
+                    'original_size' => (int) ($marker['original_size'] ?? 0),
+                    'size' => (int) ($marker['size'] ?? 0),
+                    'saved' => (int) ($marker['saved'] ?? 0),
+                    'at' => (int) ($marker['at'] ?? 0),
+                    'job' => (string) ($marker['job'] ?? ''),
+                ];
+            }
+        }
+    }
+
+    /**
+     * @return iterable<int, Container>|null
+     */
+    protected function containers(?string $container): ?iterable
+    {
+        if ($container === null) {
+            return AssetContainer::all();
+        }
+
+        return ($found = AssetContainer::find($container)) !== null ? [$found] : null;
     }
 
     /**

@@ -47,6 +47,13 @@ class SettingsBlueprint
                 ],
             ],
             [
+                'display' => $this->text('safety'),
+                'fields' => [
+                    $this->field('keep_originals', ['type' => 'toggle', 'instructions' => $this->text('keep_originals_instructions')], $defaults),
+                    $this->field('glide', ['type' => 'toggle', 'instructions' => $this->text('glide_instructions')], $defaults),
+                ],
+            ],
+            [
                 'display' => $this->text('compression'),
                 'instructions' => $this->text('compression_instructions'),
                 'fields' => $levels,

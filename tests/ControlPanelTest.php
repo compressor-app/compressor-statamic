@@ -98,6 +98,22 @@ class ControlPanelTest extends TestCase
         ], $settings->options());
     }
 
+    public function test_a_switch_added_after_the_page_was_saved_keeps_its_default(): void
+    {
+        $this->assertTrue(app(Settings::class)->keepsOriginals());
+
+        Addon::get(Settings::ADDON)->settings()->set(['on_upload' => false])->save();
+
+        $this->assertFalse(app(Settings::class)->onUpload());
+        $this->assertTrue(app(Settings::class)->keepsOriginals());
+        $this->assertFalse(app(Settings::class)->compressesGlide());
+
+        Addon::get(Settings::ADDON)->settings()->set(['keep_originals' => false, 'glide' => true])->save();
+
+        $this->assertFalse(app(Settings::class)->keepsOriginals());
+        $this->assertTrue(app(Settings::class)->compressesGlide());
+    }
+
     public function test_saved_settings_decide_what_is_compressed_on_upload(): void
     {
         Queue::fake();
@@ -115,7 +131,7 @@ class ControlPanelTest extends TestCase
     {
         $stats = app(Stats::class);
 
-        $this->assertSame(['assets' => 0, 'saved' => 0], $stats->totals());
+        $this->assertSame(['assets' => 0, 'before' => 0, 'saved' => 0], $stats->totals());
 
         Compressor::fake([['contents' => 'small'], ['contents' => 'tiny']]);
 
@@ -124,8 +140,7 @@ class ControlPanelTest extends TestCase
 
         $totals = $stats->totals();
 
-        $this->assertSame(2, $totals['assets']);
-        $this->assertGreaterThan(0, $totals['saved']);
+        $this->assertSame(['assets' => 2, 'before' => 2000, 'saved' => 1991], $totals);
 
         // Counted again from the assets when the cache was cleared.
         Cache::flush();
@@ -269,13 +284,5 @@ class ControlPanelTest extends TestCase
     private function saveSettings(array $values): void
     {
         Addon::get(Settings::ADDON)->settings()->set($values)->save();
-    }
-
-    private function superUser(): \Statamic\Contracts\Auth\User
-    {
-        $user = User::make()->id('super')->email('super@example.com')->makeSuper();
-        $user->save();
-
-        return $user;
     }
 }

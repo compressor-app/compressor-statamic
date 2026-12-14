@@ -58,6 +58,8 @@ class StatusCommand extends Command
         $options = $settings->options();
 
         $this->components->twoColumnDetail('Compress on upload', $settings->onUpload() ? 'yes' : 'no');
+        $this->components->twoColumnDetail('Keep originals', $settings->keepsOriginals() ? sprintf('yes, on the disk "%s"', $settings->originalsDisk()) : 'no');
+        $this->components->twoColumnDetail('Compress Glide images', $settings->compressesGlide() ? 'yes' : 'no');
         $this->components->twoColumnDetail('Containers', match (true) {
             $only !== [] => 'only '.implode(', ', $only),
             $except !== [] => 'all except '.implode(', ', $except),

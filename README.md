@@ -5,14 +5,17 @@
 > **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-statamic)
 
 The official [Statamic](https://statamic.com) addon for the [Compressor API](https://compressor.app/docs/api/getting-started).
-Assets are compressed when they are uploaded, in a queued job, and replaced where they are stored. Images, video, audio and documents, on any disk your containers use: local, S3, R2 and the rest.
+Assets are compressed when they are uploaded, in a queued job, and replaced where they are stored. Images, video, audio and documents, on any disk your containers use: local, S3, R2 and the rest. The original of every file is kept, so any asset can be reverted.
 
 [Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/laravel) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
 
 - **On upload.** Every uploaded or reuploaded asset is queued for compression. The upload itself never waits and never fails because of it.
 - **In place.** The asset keeps its path, so every reference to it stays valid. Its meta data is updated and its Glide cache is cleared.
 - **No binaries.** Nothing to install on the server: no `jpegoptim`, no `ffmpeg`. The work is done by the API.
-- **In the control panel.** A settings page, an overview with your savings and quota, a dashboard widget, and a "Compress" action in the asset browser.
+- **More than images.** Video, audio and PDF documents are compressed as well as images.
+- **Reversible.** The original of every file is kept until you delete it. Revert one asset or a whole container, and compress again from the original, so quality never degrades.
+- **Glide images.** The resized images Glide generates for your pages can be compressed too.
+- **In the control panel.** A settings page, an overview with savings by container and by file type, a printable report with CSV export, a dashboard widget, and "Compress" and "Revert to original" in the asset browser.
 - **Existing assets.** One button, or one command, compresses what is already there.
 
 ## Requirements
@@ -45,11 +48,22 @@ That is all: new uploads are compressed from now on. Without an API key the addo
 
 ### Settings
 
-**Tools → Addons → Compressor** has the settings: whether uploads are compressed, which containers, the compression level for images, video, audio and documents, and the files to leave out. Super users see the page, and so do users with the permission to edit the settings of the addon.
+**Tools → Addons → Compressor** has the settings: whether uploads are compressed, which containers, whether originals are kept and Glide images compressed, the compression level for images, video, audio and documents, and the files to leave out. Super users see the page, and so do users with the permission to edit the settings of the addon.
 
 ### Overview
 
-**Tools → Utilities → Compressor** shows what compression has saved, what is left of your quota, and for every asset container how many assets are compressed, in the queue, not compressed yet, or left out by the settings. One button compresses everything that is not compressed yet; each container has its own. Users need the **Compressor** utility permission.
+**Tools → Utilities → Compressor** shows:
+
+- what compression saved in total and in percent, how many of your assets are compressed, and what is left of your quota,
+- for every asset container how many assets are compressed, in the queue, not compressed yet or left out by the settings, and what was saved there,
+- the savings by file type, and the latest compressions,
+- the originals that are kept and the space they take, and the Glide images that were compressed.
+
+One button compresses everything that is not compressed yet; each container has its own. Users need the **Compressor** utility permission.
+
+### Report
+
+**Report** on the overview page opens the savings as a page of its own, made to be printed or saved as a PDF for a client: totals, containers, file types and the assets with the largest savings. **Export CSV** downloads one row for every compressed asset: container, path, type, size before and after, bytes and percent saved, date and the ID of the API job.
 
 ### Dashboard widget
 
@@ -80,6 +94,10 @@ Until the settings page is saved for the first time, the file decides. After tha
 | `skip.mime_types` | `[]` | MIME types that are never sent, complete (`image/gif`) or a whole group (`video/*`). |
 | `min_size` | `10000` | Files smaller than this many bytes are left alone. |
 | `max_size` | `null` | Files larger than this many bytes are left alone. Set it to the largest file of your plan. |
+| `keep_originals` | `true` | Keep every file as it was before its first compression. See [Originals](#originals). |
+| `originals.disk` | `local` | The disk the originals are kept on. `COMPRESSOR_ORIGINALS_DISK`. |
+| `originals.path` | `compressor/originals` | The path on that disk. |
+| `glide` | `false` | Compress the images Glide generates. See [Glide images](#glide-images). |
 | `options` | `[]` | The settings of the API, by kind of file. See below. |
 
 The queue connection and the queue name are those of the Laravel package: `COMPRESSOR_QUEUE_CONNECTION` and `COMPRESSOR_QUEUE`.
@@ -103,7 +121,7 @@ An asset is compressed in place, so it cannot be converted to another format: a 
 
 ### In the control panel
 
-Press **Compress all assets** on the overview page, or select assets in the asset browser and choose **Compress**. The action is shown to users with the **Compress assets** permission who may edit the assets, and to super users.
+Press the **Compress assets** button on the overview page, which says how many are waiting, or select assets in the asset browser and choose **Compress**. Assets that are compressed already are left alone, unless you turn on **Compress again** in the dialog, for example after you changed the compression level. The action is shown to users with the **Compress assets** permission who may edit the assets, and to super users.
 
 ### On the command line
 
@@ -114,7 +132,30 @@ php please compressor:assets --dry-run        # count, queue nothing
 php please compressor:assets --force          # also the assets compressed before
 ```
 
-An asset that was compressed is marked, and is not sent again until its file changes. The mark is the `compressor` key in the data of the asset: the ID of the job, the bytes saved and the size afterwards.
+An asset that was compressed is marked, and is not sent again until its file changes. The mark is the `compressor` key in the data of the asset: the ID of the job, the size before and after, the bytes saved and the date.
+
+## Originals
+
+Before an asset is compressed for the first time, its file is copied aside. With that original:
+
+- **Revert to original**, in the asset browser and the asset editor, puts the file back. `php please compressor:revert` does it for a container, or for all of them (`--dry-run` counts first).
+- Compressing again starts from the original, not from the result of the last compression, so quality does not degrade.
+
+Originals are stored outside the asset containers, so Statamic does not list them: on the `local` disk under `compressor/originals`, which is `storage/app/private` in a new Laravel application. They follow an asset that is moved or renamed and go when it is deleted. An original is replaced when a new file is uploaded for the asset, and none is kept of a file that did not get smaller.
+
+On a host without persistent local storage, keep them on another disk:
+
+```ini
+COMPRESSOR_ORIGINALS_DISK=s3
+```
+
+The overview page shows how many originals are kept and the space they take, and **Delete originals** removes them once you are sure. To stop keeping them, turn off **Keep originals** in the settings, or set `COMPRESSOR_KEEP_ORIGINALS=false`.
+
+## Glide images
+
+Most pages serve the resized images [Glide](https://statamic.dev/image-manipulation) generates, not the uploaded originals. Turn on **Compress Glide images** in the settings, or set `COMPRESSOR_GLIDE=true`, and every image Glide generates is compressed where Glide stores it, in a queued job. Until the job has run, and when it fails, the image is served as Glide made it.
+
+Every generated image is one more file sent to the API, so it counts against your quota. A site with many sizes of many images needs a plan to match. Without a queue worker the image is compressed after the response was sent, so no visitor waits for it.
 
 ## Translations
 
@@ -129,11 +170,12 @@ php artisan vendor:publish --tag=compressor-statamic-translations
 | Event | When |
 | --- | --- |
 | `Compressor\Statamic\Events\AssetCompressed` | An asset went through compression. Has `asset` and `file`; `$event->file->written` tells whether the file was replaced, `$event->file->savedBytes()` by how much. |
+| `Compressor\Statamic\Events\AssetReverted` | An asset was put back to its original. Has `asset`. |
 | `Compressor\Statamic\Events\AssetCompressionFailed` | The compression failed for good. Has `container`, `path` and `exception`. The asset is as it was. |
 
 A result that is not smaller is not written. A failure that can pass, such as a timeout or a rate limit, is tried three times; a file the API refuses is not tried again. Failures are written to the log.
 
-With the [Git integration](https://statamic.dev/git-automation) of Statamic turned on, a compressed asset is committed like a reuploaded one.
+With the [Git integration](https://statamic.dev/git-automation) of Statamic turned on, a compressed or reverted asset is committed like a reuploaded one.
 
 ## Testing
 

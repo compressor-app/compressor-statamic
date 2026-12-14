@@ -58,6 +58,39 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Originals
+    |--------------------------------------------------------------------------
+    |
+    | Keep the file as it was uploaded, so that a compressed asset can be
+    | reverted, and so that compressing again starts from the original and
+    | quality never degrades. The originals are stored outside the asset
+    | containers, on the disk and under the path given here. On a host
+    | without persistent local storage, point the disk at your S3 disk.
+    |
+    */
+
+    'keep_originals' => env('COMPRESSOR_KEEP_ORIGINALS', true),
+
+    'originals' => [
+        'disk' => env('COMPRESSOR_ORIGINALS_DISK', 'local'),
+        'path' => 'compressor/originals',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Glide Images
+    |--------------------------------------------------------------------------
+    |
+    | Compress the images Glide generates: the resized versions your pages
+    | serve. Every generated image is one more file sent to the API, so this
+    | counts against your quota.
+    |
+    */
+
+    'glide' => env('COMPRESSOR_GLIDE', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | API Options
     |--------------------------------------------------------------------------
     |

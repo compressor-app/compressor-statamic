@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace Compressor\Statamic;
 
 use Compressor\Statamic\Actions\Compress;
+use Compressor\Statamic\Actions\Revert;
 use Compressor\Statamic\Console\CompressAssetsCommand;
+use Compressor\Statamic\Console\RevertCommand;
 use Compressor\Statamic\Console\StatusCommand;
 use Compressor\Statamic\Events\AssetCompressed;
+use Compressor\Statamic\Events\AssetReverted;
 use Compressor\Statamic\Http\UtilityController;
+use Compressor\Statamic\Listeners\CompressGlideImage;
 use Compressor\Statamic\Listeners\CompressUploadedAsset;
+use Compressor\Statamic\Listeners\FollowAsset;
 use Compressor\Statamic\Widgets\Compressor as CompressorWidget;
 use Illuminate\Support\Facades\Gate;
+use Statamic\Events\AssetDeleted;
 use Statamic\Events\AssetReuploaded;
+use Statamic\Events\AssetSaving;
 use Statamic\Events\AssetUploaded;
+use Statamic\Events\GlideImageGenerated;
 use Statamic\Facades\Addon;
 use Statamic\Facades\Git;
 use Statamic\Facades\Permission;
@@ -28,10 +36,14 @@ class ServiceProvider extends AddonServiceProvider
     protected $listen = [
         AssetUploaded::class => [CompressUploadedAsset::class],
         AssetReuploaded::class => [CompressUploadedAsset::class],
+        AssetSaving::class => [FollowAsset::class],
+        AssetDeleted::class => [FollowAsset::class],
+        GlideImageGenerated::class => [CompressGlideImage::class],
     ];
 
     protected $actions = [
         Compress::class,
+        Revert::class,
     ];
 
     protected $widgets = [
@@ -43,6 +55,7 @@ class ServiceProvider extends AddonServiceProvider
 
     protected $commands = [
         CompressAssetsCommand::class,
+        RevertCommand::class,
         StatusCommand::class,
     ];
 
@@ -64,6 +77,7 @@ class ServiceProvider extends AddonServiceProvider
         // With the Git integration turned on, a compressed asset is committed like a reuploaded one.
         if (config('statamic.git.enabled')) {
             Git::listen(AssetCompressed::class);
+            Git::listen(AssetReverted::class);
         }
 
         Permission::extend(function (): void {
@@ -79,7 +93,10 @@ class ServiceProvider extends AddonServiceProvider
                 ->description(__('compressor-statamic::messages.utility.description'))
                 ->view('compressor-statamic::utility', fn (): array => $this->utilityData())
                 ->routes(function ($router): void {
-                    $router->post('compress', UtilityController::class)->name('compress');
+                    $router->post('compress', [UtilityController::class, 'compress'])->name('compress');
+                    $router->post('originals/discard', [UtilityController::class, 'discardOriginals'])->name('originals.discard');
+                    $router->get('report', [UtilityController::class, 'report'])->name('report');
+                    $router->get('report.csv', [UtilityController::class, 'csv'])->name('csv');
                 });
         });
     }
@@ -92,8 +109,11 @@ class ServiceProvider extends AddonServiceProvider
     protected function utilityData(): array
     {
         $settings = app(Settings::class);
-        $containers = app(Library::class)->overview();
+        $report = app(Report::class);
+        $containers = $report->containers();
         $addon = Addon::get(Settings::ADDON);
+        $compressed = array_sum(array_column($containers, 'compressed'));
+        $eligible = array_sum(array_column($containers, 'assets')) - array_sum(array_column($containers, 'skipped'));
 
         $notices = [];
 
@@ -109,11 +129,21 @@ class ServiceProvider extends AddonServiceProvider
 
         return [
             'configured' => $settings->configured(),
-            'figures' => app(Presenter::class)->figures(),
+            'figures' => app(Presenter::class)->figures(['compressed' => $compressed, 'eligible' => $eligible]),
             'notices' => $notices,
             'containers' => $containers,
+            'kinds' => $report->kinds(),
+            'recent' => $report->recent(),
+            'extras' => $report->extras(),
             'waiting' => array_sum(array_column($containers, 'waiting')),
+            'hasReport' => $compressed > 0,
+            'confirmDiscard' => request()->boolean('discard'),
+            'size' => Presenter::size(...),
+            'pageUrl' => cp_route('utilities.index').'/compressor',
             'compressUrl' => cp_route('utilities.compressor.compress'),
+            'discardUrl' => cp_route('utilities.compressor.originals.discard'),
+            'reportUrl' => cp_route('utilities.compressor.report'),
+            'csvUrl' => cp_route('utilities.compressor.csv'),
             'settingsUrl' => $addon !== null && Gate::allows('editSettings', $addon) ? $addon->settingsUrl() : null,
         ];
     }

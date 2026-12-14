@@ -51,7 +51,40 @@ class Settings
 
     public function onUpload(): bool
     {
-        return filter_var($this->saved('on_upload', $this->config('on_upload', true)), FILTER_VALIDATE_BOOL);
+        return $this->switch('on_upload', true);
+    }
+
+    /**
+     * Whether the file is kept as it was before its first compression.
+     */
+    public function keepsOriginals(): bool
+    {
+        return $this->switch('keep_originals', true);
+    }
+
+    /**
+     * The disk the originals are kept on.
+     */
+    public function originalsDisk(): string
+    {
+        return (string) ($this->config('originals.disk') ?: 'local');
+    }
+
+    /**
+     * The path on that disk under which the originals are kept.
+     */
+    public function originalsPath(): string
+    {
+        return trim((string) $this->config('originals.path', 'compressor/originals'), '/');
+    }
+
+    /**
+     * Whether the images Glide generates are compressed.
+     */
+    public function compressesGlide(): bool
+    {
+        return $this->configured()
+            && $this->switch('glide', false);
     }
 
     /**
@@ -219,6 +252,8 @@ class Settings
 
         $defaults = [
             'on_upload' => (bool) $this->config('on_upload', true),
+            'keep_originals' => (bool) $this->config('keep_originals', true),
+            'glide' => (bool) $this->config('glide', false),
             'containers_only' => $this->strings($this->config('containers.only', [])),
             'containers_except' => $this->strings($this->config('containers.except', [])),
             'skip_extensions' => $this->strings($this->config('skip.extensions', [])),
@@ -271,6 +306,18 @@ class Settings
         $saved = $this->allSaved();
 
         return $saved === null ? $default : ($saved[$key] ?? null);
+    }
+
+    /**
+     * The value of a switch of the settings page. A switch is saved whether
+     * it is on or off, so one that is missing was added to the page after
+     * it was last saved, and its default applies.
+     */
+    protected function switch(string $key, bool $default): bool
+    {
+        $saved = $this->allSaved();
+
+        return filter_var($saved[$key] ?? $this->config($key, $default), FILTER_VALIDATE_BOOL);
     }
 
     protected function config(string $key, mixed $default = null): mixed

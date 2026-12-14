@@ -46,6 +46,21 @@ class Compress extends Action
     }
 
     /**
+     * @return array<string, array<string, mixed>>
+     */
+    protected function fieldItems(): array
+    {
+        return [
+            'again' => [
+                'display' => __('compressor-statamic::messages.action.again'),
+                'instructions' => __('compressor-statamic::messages.action.again_instructions'),
+                'type' => 'toggle',
+                'default' => false,
+            ],
+        ];
+    }
+
+    /**
      * @param  Collection<int, Asset>  $assets
      * @param  array<string, mixed>  $values
      */
@@ -53,20 +68,28 @@ class Compress extends Action
     {
         $settings = app(Settings::class);
         $compressor = app(AssetCompressor::class);
+        $again = filter_var($values['again'] ?? false, FILTER_VALIDATE_BOOL);
 
         // Refused here, before anything is queued, so that the user sees why.
         $settings->options();
 
-        $allowed = $assets->filter(fn (Asset $asset): bool => $settings->allows($asset));
+        $queued = $done = $skipped = 0;
 
-        $allowed->each(fn (Asset $asset) => $compressor->queue($asset));
+        foreach ($assets as $asset) {
+            if (! $settings->allows($asset)) {
+                $skipped++;
+            } elseif (! $again && $compressor->isCompressed($asset)) {
+                $done++;
+            } else {
+                $compressor->queue($asset);
+                $queued++;
+            }
+        }
 
-        $queued = $allowed->count();
-        $skipped = $assets->count() - $queued;
-
-        return trim(
-            trans_choice('compressor-statamic::messages.action.queued', $queued, ['count' => $queued])
-            .' '.($skipped > 0 ? trans_choice('compressor-statamic::messages.action.skipped', $skipped, ['count' => $skipped]) : '')
-        );
+        return implode(' ', array_filter([
+            trans_choice('compressor-statamic::messages.action.queued', $queued, ['count' => $queued]),
+            $done > 0 ? trans_choice('compressor-statamic::messages.action.done', $done, ['count' => $done]) : '',
+            $skipped > 0 ? trans_choice('compressor-statamic::messages.action.skipped', $skipped, ['count' => $skipped]) : '',
+        ]));
     }
 }

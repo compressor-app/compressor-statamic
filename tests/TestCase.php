@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Statamic\Assets\Asset;
 use Statamic\Facades\AssetContainer;
+use Statamic\Facades\User;
 use Statamic\Testing\AddonTestCase;
 use Statamic\Testing\Concerns\PreventsSavingStacheItemsToDisk;
 
@@ -25,6 +26,7 @@ abstract class TestCase extends AddonTestCase
 
         Storage::fake('assets');
         Storage::fake('documents');
+        Storage::fake('originals');
 
         AssetContainer::make('main')->disk('assets')->save();
         AssetContainer::make('documents')->disk('documents')->save();
@@ -46,6 +48,8 @@ abstract class TestCase extends AddonTestCase
         $app['config']->set('filesystems.disks.documents', ['driver' => 'local', 'root' => storage_path('framework/testing/disks/documents')]);
         $app['config']->set('statamic.assets.image_manipulation.generate_presets_on_upload', false);
         $app['config']->set('statamic.compressor.min_size', 0);
+        $app['config']->set('statamic.compressor.originals.disk', 'originals');
+        $app['config']->set('filesystems.disks.originals', ['driver' => 'local', 'root' => storage_path('framework/testing/disks/originals')]);
     }
 
     /**
@@ -64,5 +68,13 @@ abstract class TestCase extends AddonTestCase
     protected function asset(string $path, string $container = 'main'): Asset
     {
         return AssetContainer::find($container)->asset($path);
+    }
+
+    protected function superUser(): \Statamic\Contracts\Auth\User
+    {
+        $user = User::make()->id('super')->email('super@example.com')->makeSuper();
+        $user->save();
+
+        return $user;
     }
 }
