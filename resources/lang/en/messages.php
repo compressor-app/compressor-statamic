@@ -52,7 +52,28 @@ return [
         'details' => 'Details',
     ],
 
+    'key' => [
+        'rejected' => 'The Compressor API does not accept this key. Copy it again from the API Keys page of your dashboard.',
+        'empty_reference' => 'This reference points to an empty value.',
+        'ok' => 'Connected',
+        'ok_named' => 'Connected with the key ":name"',
+        'missing' => 'No API key yet. Create one on the API Keys page at app.compressor.app, paste it above and save.',
+        'unreachable' => 'The Compressor API could not be reached to check the key. It is tried again in a minute.',
+        'from_settings' => 'The key saved on this page is in use.',
+        'from_environment' => 'The key from COMPRESSOR_API_KEY in the environment is in use.',
+    ],
+
+    'again' => [
+        'title' => 'Compress again',
+        'button' => 'Compress again|Compress :count assets again',
+        'confirmation' => 'The file is compressed again with the current settings, from its original where one is kept. This counts against your quota again.|The :count files are compressed again with the current settings, from their originals where they are kept. This counts against your quota again.',
+    ],
+
     'settings' => [
+        'account' => 'Account',
+        'api_key' => 'API key',
+        'api_key_instructions' => 'Paste a key from the API Keys page at app.compressor.app and save: the key is checked, and your quota shows below. It is stored in the settings file of the addon. If that file is in a public repository, leave this empty and set COMPRESSOR_API_KEY in the environment instead.',
+        'api_key_status' => 'Status',
         'uploads' => 'Uploads',
         'on_upload' => 'Compress on upload',
         'on_upload_instructions' => 'Compress every asset when it is uploaded or reuploaded.',

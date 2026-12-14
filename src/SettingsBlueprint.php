@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Compressor\Statamic;
 
+use Compressor\Statamic\Rules\ValidApiKey;
+
 /**
  * The form of the settings page of the addon in the control panel.
  */
@@ -39,6 +41,23 @@ class SettingsBlueprint
 
         return ['tabs' => ['main' => ['sections' => [
             [
+                'display' => $this->text('account'),
+                'fields' => [
+                    ['handle' => 'api_key', 'field' => [
+                        'type' => 'text',
+                        'input_type' => 'password',
+                        'display' => $this->text('api_key'),
+                        'instructions' => $this->text('api_key_instructions'),
+                        'validate' => ['nullable', 'string', 'new \\'.ValidApiKey::class],
+                    ]],
+                    ['handle' => 'api_key_status', 'field' => [
+                        'type' => 'html',
+                        'display' => $this->text('api_key_status'),
+                        'html' => view('compressor-statamic::key-status', $this->keyStatus())->render(), // @phpstan-ignore argument.type
+                    ]],
+                ],
+            ],
+            [
                 'display' => $this->text('uploads'),
                 'fields' => [
                     $this->field('on_upload', ['type' => 'toggle', 'instructions' => $this->text('on_upload_instructions')], $defaults),
@@ -68,6 +87,23 @@ class SettingsBlueprint
                 ],
             ],
         ]]]];
+    }
+
+    /**
+     * What the settings page says about the key in use.
+     *
+     * @return array<string, mixed>
+     */
+    protected function keyStatus(): array
+    {
+        $status = app(Account::class)->status();
+
+        return [
+            'state' => $status['state'],
+            'key' => $status['key'],
+            'fromSettings' => $this->settings->keyIsFromSettings(),
+            'figures' => $status['state'] === Account::OK ? array_slice(app(Presenter::class)->figures(), 1) : [],
+        ];
     }
 
     /**

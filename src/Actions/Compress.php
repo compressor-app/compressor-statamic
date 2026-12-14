@@ -13,7 +13,7 @@ use Statamic\Assets\Asset;
 
 /**
  * "Compress" in the asset browser: queues the compression of the selected
- * assets. Shown once an API key is set.
+ * assets. Shown once an API key is set, on assets that are not compressed yet.
  */
 class Compress extends Action
 {
@@ -27,7 +27,22 @@ class Compress extends Action
 
     public function visibleTo(mixed $item): bool
     {
-        return $item instanceof Asset && app(Settings::class)->configured();
+        return $item instanceof Asset
+            && app(Settings::class)->configured()
+            && ! app(AssetCompressor::class)->isCompressed($item);
+    }
+
+    /**
+     * A selection gets the action as long as one of its assets is still to
+     * be compressed. A selection of compressed assets gets "Compress again".
+     *
+     * @param  Collection<int, mixed>  $items
+     */
+    public function visibleToBulk($items): bool
+    {
+        return app(Settings::class)->configured()
+            && $items->every(fn (mixed $item): bool => $item instanceof Asset)
+            && $items->contains(fn (Asset $asset): bool => ! app(AssetCompressor::class)->isCompressed($asset));
     }
 
     public function authorize(mixed $user, mixed $asset): bool
@@ -50,6 +65,15 @@ class Compress extends Action
      */
     protected function fieldItems(): array
     {
+        // Only a selection that holds compressed assets has something to compress again.
+        $compressed = Collection::wrap($this->items)->contains(
+            fn (mixed $item): bool => $item instanceof Asset && app(AssetCompressor::class)->isCompressed($item),
+        );
+
+        if (! $compressed) {
+            return [];
+        }
+
         return [
             'again' => [
                 'display' => __('compressor-statamic::messages.action.again'),

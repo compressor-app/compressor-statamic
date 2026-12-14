@@ -42,6 +42,28 @@ class Settings
     }
 
     /**
+     * Puts the API key saved on the settings page in the configuration the
+     * Laravel package reads. Without one, the key of the environment stays.
+     */
+    public function applyApiKey(): void
+    {
+        $key = rescue(fn () => Addon::get(self::ADDON)?->settings()->get('api_key'), null, false);
+
+        if (is_string($key) && trim($key) !== '') {
+            $this->config->set('compressor.key', trim($key));
+            $this->config->set('statamic.compressor.key_from_settings', true);
+        }
+    }
+
+    /**
+     * Whether the key in use was saved on the settings page, not set in the environment.
+     */
+    public function keyIsFromSettings(): bool
+    {
+        return (bool) $this->config->get('statamic.compressor.key_from_settings', false);
+    }
+
+    /**
      * Whether assets are compressed when they are uploaded.
      */
     public function compressesOnUpload(): bool

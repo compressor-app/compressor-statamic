@@ -30,11 +30,13 @@ Assets are compressed when they are uploaded, in a queued job, and replaced wher
 composer require compressor-app/compressor-statamic
 ```
 
-Add your API key to `.env`. The key is on the API Keys page of the [dashboard](https://app.compressor.app):
+Then give the addon your API key, which is on the API Keys page of the [dashboard](https://app.compressor.app). Either paste it in the control panel, under **Tools → Addons → Compressor**, and save: the key is checked against the API, and the page shows the name of the key and what is left of your quota. Or add it to `.env`:
 
 ```ini
 COMPRESSOR_API_KEY=your-api-key
 ```
+
+A key saved in the control panel is stored in `resources/addons/compressor-statamic.yaml` and takes the place of the one in `.env`. If that file is in a public repository, use `.env`.
 
 Check the setup and see what is left of your quota:
 
@@ -48,7 +50,7 @@ That is all: new uploads are compressed from now on. Without an API key the addo
 
 ### Settings
 
-**Tools → Addons → Compressor** has the settings: whether uploads are compressed, which containers, whether originals are kept and Glide images compressed, the compression level for images, video, audio and documents, and the files to leave out. Super users see the page, and so do users with the permission to edit the settings of the addon.
+**Tools → Addons → Compressor** has the settings: the API key with its status and quota, whether uploads are compressed, which containers, whether originals are kept and Glide images compressed, the compression level for images, video, audio and documents, and the files to leave out. Super users see the page, and so do users with the permission to edit the settings of the addon.
 
 ### Overview
 
@@ -125,7 +127,7 @@ An asset is compressed in place, so it cannot be converted to another format: a 
 
 ### In the control panel
 
-Press the **Compress assets** button on the overview page, which says how many are waiting, or select assets in the asset browser and choose **Compress**. Assets that are compressed already are left alone, unless you turn on **Compress again** in the dialog, for example after you changed the compression level. The action is shown to users with the **Compress assets** permission who may edit the assets, and to super users.
+Press the **Compress assets** button on the overview page, which says how many are waiting, or select assets in the asset browser and choose **Compress**. The action is only offered on assets that are not compressed yet. An asset that is compressed gets **Compress again** instead, for example for after you changed the compression level, and **Revert to original**. A selection that holds both gets **Compress** with a switch to compress the others again. The actions are shown to users with the **Compress assets** permission who may edit the assets, and to super users.
 
 ### On the command line
 

@@ -18,11 +18,18 @@ abstract class TestCase extends AddonTestCase
 {
     use PreventsSavingStacheItemsToDisk;
 
+    private const SETTINGS_FILE = __DIR__.'/../vendor/orchestra/testbench-core/laravel/resources/addons/compressor-statamic.yaml';
+
     protected string $addonServiceProvider = ServiceProvider::class;
 
     protected function setUp(): void
     {
+        // Settings saved by an earlier test must not be read when the addon boots.
+        @unlink(self::SETTINGS_FILE);
+
         parent::setUp();
+
+        $this->beforeApplicationDestroyed(fn () => @unlink(self::SETTINGS_FILE));
 
         Storage::fake('assets');
         Storage::fake('documents');

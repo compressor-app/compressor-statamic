@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Compressor\Statamic;
 
 use Compressor\Statamic\Actions\Compress;
+use Compressor\Statamic\Actions\CompressAgain;
 use Compressor\Statamic\Actions\Revert;
 use Compressor\Statamic\Console\CompressAssetsCommand;
 use Compressor\Statamic\Console\RevertCommand;
@@ -51,6 +52,7 @@ class ServiceProvider extends AddonServiceProvider
 
     protected $actions = [
         Compress::class,
+        CompressAgain::class,
         Revert::class,
     ];
 
@@ -79,6 +81,9 @@ class ServiceProvider extends AddonServiceProvider
         $this->publishes([
             __DIR__.'/../config/compressor.php' => config_path('statamic/compressor.php'),
         ], 'compressor-statamic-config');
+
+        // A key saved on the settings page takes the place of the one in the environment.
+        app(Settings::class)->applyApiKey();
 
         $this->registerSettingsBlueprint(fn (): array => app(SettingsBlueprint::class)->contents());
 
