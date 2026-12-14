@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/compressor-app/compressor-statamic/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* kept originals with revert, Glide images, and a savings report ([d803b4e](https://github.com/compressor-app/compressor-statamic/commit/d803b4e272a9dbdc8f37ed2efc2a803d6d5e8c31))
+* settings page, overview and dashboard widget in the control panel ([0423fee](https://github.com/compressor-app/compressor-statamic/commit/0423fee11ce53504eb4327efe8863e72e4c1fa08))
+
 ## 0.1.0 (2026-12-13)
 
 
