@@ -12,6 +12,7 @@ use Compressor\Statamic\Exceptions\FormatConversionNotSupported;
 use Compressor\Statamic\Jobs\CompressAsset;
 use Illuminate\Contracts\Filesystem\FileNotFoundException;
 use Illuminate\Foundation\Bus\PendingDispatch;
+use Illuminate\Support\Facades\Cache;
 use Statamic\Assets\Asset;
 use Statamic\Assets\AssetContainer;
 use Statamic\Facades\Glide;
@@ -29,10 +30,17 @@ class AssetCompressor
      */
     public const MARKER = 'compressor';
 
+    /**
+     * Seconds an asset counts as queued when its job never reports back,
+     * for example because no queue worker is running.
+     */
+    protected const QUEUED_SECONDS = 3600;
+
     public function __construct(
         protected Compressor $compressor,
         protected Settings $settings,
         protected PresetGenerator $presets,
+        protected Stats $stats,
     ) {}
 
     /**
@@ -54,6 +62,8 @@ class AssetCompressor
             ->disk($this->diskName($asset))
             ->compress($path, $this->settings->options());
 
+        $firstTime = ! is_array($asset->get(self::MARKER));
+
         $asset->set(self::MARKER, [
             'job' => $file->job->id,
             'saved' => $file->savedBytes(),
@@ -66,6 +76,8 @@ class AssetCompressor
         if ($file->written) {
             $this->refreshImages($asset);
         }
+
+        $this->stats->record($file->savedBytes(), $firstTime);
 
         AssetCompressed::dispatch($asset, $file);
 
@@ -81,7 +93,30 @@ class AssetCompressor
     {
         $this->settings->options();
 
+        Cache::put($this->queuedKey($asset->containerHandle(), $asset->path()), true, self::QUEUED_SECONDS);
+
         return CompressAsset::dispatch($asset->containerHandle(), $asset->path());
+    }
+
+    /**
+     * Whether a job for the asset was queued and has not finished yet.
+     */
+    public function isQueued(Asset $asset): bool
+    {
+        return Cache::has($this->queuedKey($asset->containerHandle(), $asset->path()));
+    }
+
+    /**
+     * Called when the job of an asset ended, whichever way.
+     */
+    public function finished(string $container, string $path): void
+    {
+        Cache::forget($this->queuedKey($container, $path));
+    }
+
+    protected function queuedKey(string $container, string $path): string
+    {
+        return 'compressor-statamic:queued:'.hash('sha256', $container.'::'.$path);
     }
 
     /**

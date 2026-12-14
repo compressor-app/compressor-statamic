@@ -24,7 +24,7 @@ class CommandsTest extends TestCase
         Queue::fake();
 
         $this->artisan('compressor:assets')
-            ->expectsOutputToContain('Queued 2 assets. 1 compressed before, 0 left out by the settings.')
+            ->expectsOutputToContain('Queued 2 assets. 1 compressed before, 0 in the queue, 0 left out by the settings.')
             ->assertSuccessful();
 
         $this->assertEqualsCanonicalizing(
@@ -57,7 +57,7 @@ class CommandsTest extends TestCase
         Queue::fake();
 
         $this->artisan('compressor:assets', ['--dry-run' => true])
-            ->expectsOutputToContain('Would queue 1 asset. 0 compressed before, 1 left out by the settings.')
+            ->expectsOutputToContain('Would queue 1 asset. 0 compressed before, 0 in the queue, 1 left out by the settings.')
             ->assertSuccessful();
 
         Queue::assertNothingPushed();

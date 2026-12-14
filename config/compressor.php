@@ -7,6 +7,10 @@ return [
     | Compress On Upload
     |--------------------------------------------------------------------------
     |
+    | These are the defaults of the settings page of the addon in the control
+    | panel. Once that page is saved, it decides, and this file only supplies
+    | the API options beyond the compression level.
+    |
     | Compress an asset when it is uploaded or reuploaded. Nothing is sent
     | until an API key is set (COMPRESSOR_API_KEY). The control panel action
     | and the compressor:assets command work with this turned off.
@@ -48,7 +52,7 @@ return [
         'mime_types' => [],
     ],
 
-    'min_size' => 10 * 1024,
+    'min_size' => 10_000,
 
     'max_size' => null,
 

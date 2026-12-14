@@ -8,12 +8,27 @@ use Compressor\Statamic\Exceptions\FormatConversionNotSupported;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Statamic\Assets\Asset;
+use Statamic\Contracts\Addons\SettingsRepository;
+use Statamic\Facades\Addon;
 
 /**
- * The settings of the addon, read from config/statamic/compressor.php.
+ * The settings of the addon.
+ *
+ * They are edited on the settings page of the addon in the control panel.
+ * What was never saved there comes from config/statamic/compressor.php,
+ * which also holds what the page does not offer: API options beyond the
+ * compression level.
  */
 class Settings
 {
+    public const ADDON = 'compressor-app/compressor-statamic';
+
+    /** The kinds of file the API has options for. */
+    public const KINDS = ['image', 'video', 'audio', 'document'];
+
+    /** The compression levels of the API, from the best quality to the smallest file. */
+    public const LEVELS = ['medium', 'high', 'ultra'];
+
     public function __construct(protected Repository $config) {}
 
     /**
@@ -31,7 +46,93 @@ class Settings
      */
     public function compressesOnUpload(): bool
     {
-        return $this->configured() && (bool) $this->get('on_upload', true);
+        return $this->configured() && $this->onUpload();
+    }
+
+    public function onUpload(): bool
+    {
+        return filter_var($this->saved('on_upload', $this->config('on_upload', true)), FILTER_VALIDATE_BOOL);
+    }
+
+    /**
+     * The handles of the only containers that are compressed. Empty: all.
+     *
+     * @return array<int, string>
+     */
+    public function onlyContainers(): array
+    {
+        return $this->strings($this->saved('containers_only', $this->config('containers.only', [])));
+    }
+
+    /**
+     * The handles of the containers that are left out.
+     *
+     * @return array<int, string>
+     */
+    public function exceptContainers(): array
+    {
+        return $this->strings($this->saved('containers_except', $this->config('containers.except', [])));
+    }
+
+    /**
+     * Extensions that are never sent, in lower case and without the dot.
+     *
+     * @return array<int, string>
+     */
+    public function skippedExtensions(): array
+    {
+        return array_map(
+            fn (string $value): string => strtolower(ltrim($value, '.')),
+            $this->strings($this->saved('skip_extensions', $this->config('skip.extensions', []))),
+        );
+    }
+
+    /**
+     * MIME types that are never sent, in lower case: "image/gif" or "video/*".
+     *
+     * @return array<int, string>
+     */
+    public function skippedMimeTypes(): array
+    {
+        return array_map(strtolower(...), $this->strings($this->saved('skip_mime_types', $this->config('skip.mime_types', []))));
+    }
+
+    /**
+     * Bytes below which a file is left alone.
+     */
+    public function minSize(): int
+    {
+        return $this->hasSaved('min_size')
+            ? (int) $this->saved('min_size') * 1000
+            : (int) $this->config('min_size', 0);
+    }
+
+    /**
+     * Bytes above which a file is left alone, or null for no limit.
+     */
+    public function maxSize(): ?int
+    {
+        if ($this->hasSaved('max_size')) {
+            $megabytes = $this->saved('max_size');
+
+            return is_numeric($megabytes) && (int) $megabytes > 0 ? (int) $megabytes * 1_000_000 : null;
+        }
+
+        $bytes = $this->config('max_size');
+
+        return is_numeric($bytes) ? (int) $bytes : null;
+    }
+
+    /**
+     * The compression level chosen for a kind of file, or null for the default of the API.
+     */
+    public function level(string $kind): ?string
+    {
+        $level = $this->hasSaved($kind.'_compression')
+            ? $this->saved($kind.'_compression')
+            : $this->config('options.'.$kind.'.compression');
+
+        return in_array($level, self::LEVELS, true) ? $level : null;
     }
 
     /**
@@ -43,7 +144,7 @@ class Settings
      */
     public function options(): array
     {
-        $options = (array) $this->get('options', []);
+        $options = (array) $this->config('options', []);
 
         foreach ($options as $kind => $settings) {
             if (is_array($settings) && isset($settings['output']['format'])) {
@@ -51,7 +152,17 @@ class Settings
             }
         }
 
-        return $options;
+        foreach (self::KINDS as $kind) {
+            if ($this->hasSaved($kind.'_compression')) {
+                unset($options[$kind]['compression']);
+            }
+
+            if (($level = $this->level($kind)) !== null) {
+                $options[$kind]['compression'] = $level;
+            }
+        }
+
+        return array_filter($options, fn (mixed $settings): bool => $settings !== []);
     }
 
     /**
@@ -67,60 +178,114 @@ class Settings
      */
     public function reasonToSkip(Asset $asset): ?string
     {
-        $container = $asset->containerHandle();
-        $only = (array) $this->get('containers.only', []);
-
-        if ($only !== [] && ! in_array($container, $only, true)) {
+        if (! $this->allowsContainer($asset->containerHandle())) {
             return 'container';
         }
 
-        if (in_array($container, (array) $this->get('containers.except', []), true)) {
-            return 'container';
-        }
-
-        if (in_array(strtolower((string) $asset->extension()), $this->list('skip.extensions'), true)) {
+        if (in_array(strtolower((string) $asset->extension()), $this->skippedExtensions(), true)) {
             return 'extension';
         }
 
-        if (Str::is($this->list('skip.mime_types'), strtolower((string) $asset->mimeType()))) {
+        if (Str::is($this->skippedMimeTypes(), strtolower((string) $asset->mimeType()))) {
             return 'mime type';
         }
 
         $size = (int) $asset->size();
-        $max = $this->get('max_size');
+        $max = $this->maxSize();
 
-        if ($size < (int) $this->get('min_size', 0) || (is_numeric($max) && $size > (int) $max)) {
+        if ($size < $this->minSize() || ($max !== null && $size > $max)) {
             return 'size';
         }
 
         return null;
     }
 
+    public function allowsContainer(string $handle): bool
+    {
+        $only = $this->onlyContainers();
+
+        return ($only === [] || in_array($handle, $only, true))
+            && ! in_array($handle, $this->exceptContainers(), true);
+    }
+
     /**
-     * The settings as they are shown on the utility page.
+     * The values the settings page starts from: what the configuration file says.
      *
      * @return array<string, mixed>
      */
-    public function all(): array
+    public function defaults(): array
     {
-        return (array) $this->config->get('statamic.compressor', []);
+        $max = $this->config('max_size');
+
+        $defaults = [
+            'on_upload' => (bool) $this->config('on_upload', true),
+            'containers_only' => $this->strings($this->config('containers.only', [])),
+            'containers_except' => $this->strings($this->config('containers.except', [])),
+            'skip_extensions' => $this->strings($this->config('skip.extensions', [])),
+            'skip_mime_types' => $this->strings($this->config('skip.mime_types', [])),
+            'min_size' => (int) round((int) $this->config('min_size', 0) / 1000),
+            'max_size' => is_numeric($max) ? (int) ceil((int) $max / 1_000_000) : null,
+        ];
+
+        foreach (self::KINDS as $kind) {
+            $level = $this->config('options.'.$kind.'.compression');
+
+            $defaults[$kind.'_compression'] = in_array($level, self::LEVELS, true) ? $level : null;
+        }
+
+        return $defaults;
     }
 
-    protected function get(string $key, mixed $default = null): mixed
+    /**
+     * What was saved on the settings page, by field, or null when the page
+     * was never saved. Statamic leaves empty fields out of what it stores,
+     * so a field that is missing here was emptied.
+     *
+     * @return array<string, mixed>|null
+     */
+    protected function allSaved(): ?array
+    {
+        $addon = Addon::get(self::ADDON);
+
+        if ($addon === null || ! $addon->hasSettingsBlueprint()) {
+            return null;
+        }
+
+        return app(SettingsRepository::class)->find(self::ADDON)?->raw();
+    }
+
+    /**
+     * Whether the settings page decides this field: it does once it was saved.
+     */
+    protected function hasSaved(string $key): bool
+    {
+        return $this->allSaved() !== null;
+    }
+
+    /**
+     * The value of a field of the settings page, or the default while the
+     * page was never saved.
+     */
+    protected function saved(string $key, mixed $default = null): mixed
+    {
+        $saved = $this->allSaved();
+
+        return $saved === null ? $default : ($saved[$key] ?? null);
+    }
+
+    protected function config(string $key, mixed $default = null): mixed
     {
         return $this->config->get('statamic.compressor.'.$key, $default);
     }
 
     /**
-     * A list of extensions or MIME types, in lower case.
-     *
      * @return array<int, string>
      */
-    protected function list(string $key): array
+    protected function strings(mixed $values): array
     {
-        return array_values(array_map(
-            fn (mixed $value): string => strtolower(ltrim((string) $value, '.')),
-            (array) $this->get($key, []),
+        return array_values(array_filter(
+            array_map(fn (mixed $value): string => trim((string) $value), (array) $values),
+            fn (string $value): bool => $value !== '',
         ));
     }
 }

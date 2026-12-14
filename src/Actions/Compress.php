@@ -22,7 +22,7 @@ class Compress extends Action
 
     public static function title(): string
     {
-        return 'Compress';
+        return __('compressor-statamic::messages.action.title');
     }
 
     public function visibleTo(mixed $item): bool
@@ -37,13 +37,12 @@ class Compress extends Action
 
     public function buttonText(): string
     {
-        return 'Compress|Compress :count assets';
+        return 'compressor-statamic::messages.action.button';
     }
 
     public function confirmationText(): string
     {
-        return 'The file is compressed in the background and replaced by the smaller result.'
-            .'|The :count files are compressed in the background and replaced by the smaller results.';
+        return 'compressor-statamic::messages.action.confirmation';
     }
 
     /**
@@ -65,7 +64,9 @@ class Compress extends Action
         $queued = $allowed->count();
         $skipped = $assets->count() - $queued;
 
-        return sprintf('%d %s queued for compression.', $queued, $queued === 1 ? 'asset' : 'assets')
-            .($skipped > 0 ? sprintf(' %d left out by the settings.', $skipped) : '');
+        return trim(
+            trans_choice('compressor-statamic::messages.action.queued', $queued, ['count' => $queued])
+            .' '.($skipped > 0 ? trans_choice('compressor-statamic::messages.action.skipped', $skipped, ['count' => $skipped]) : '')
+        );
     }
 }

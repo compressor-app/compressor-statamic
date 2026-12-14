@@ -39,6 +39,7 @@ abstract class TestCase extends AddonTestCase
     {
         parent::getEnvironmentSetUp($app);
 
+        $app['config']->set('app.key', 'base64:'.base64_encode(str_repeat('k', 32)));
         $app['config']->set('compressor.key', 'test-key');
         $app['config']->set('queue.default', 'sync');
         $app['config']->set('filesystems.disks.assets', ['driver' => 'local', 'root' => storage_path('framework/testing/disks/assets')]);

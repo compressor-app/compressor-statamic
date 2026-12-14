@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace Compressor\Statamic\Console;
 
-use Compressor\Statamic\AssetCompressor;
 use Compressor\Statamic\Exceptions\FormatConversionNotSupported;
+use Compressor\Statamic\Library;
 use Compressor\Statamic\Settings;
 use Illuminate\Console\Command;
-use Statamic\Assets\Asset;
 use Statamic\Console\RunsInPlease;
-use Statamic\Contracts\Assets\AssetContainer as Container;
-use Statamic\Facades\AssetContainer;
 
 /**
  * Queues the compression of the assets that are already there.
@@ -27,7 +24,7 @@ class CompressAssetsCommand extends Command
 
     protected $description = 'Compress the assets that are already stored';
 
-    public function handle(Settings $settings, AssetCompressor $compressor): int
+    public function handle(Settings $settings, Library $library): int
     {
         if (! $settings->configured()) {
             $this->components->error('The Compressor API key is not set. Add COMPRESSOR_API_KEY to your environment.');
@@ -35,69 +32,37 @@ class CompressAssetsCommand extends Command
             return self::FAILURE;
         }
 
+        $container = $this->argument('container');
+        $dryRun = (bool) $this->option('dry-run');
+
         try {
-            $settings->options();
+            $result = $library->queue(
+                is_string($container) && $container !== '' ? $container : null,
+                (bool) $this->option('force'),
+                $dryRun,
+            );
         } catch (FormatConversionNotSupported $e) {
             $this->components->error($e->getMessage());
 
             return self::FAILURE;
         }
 
-        $containers = $this->containers();
-
-        if ($containers === null) {
-            $this->components->error(sprintf('There is no asset container "%s".', $this->argument('container')));
+        if ($result === null) {
+            $this->components->error(sprintf('There is no asset container "%s".', $container));
 
             return self::FAILURE;
         }
 
-        $dryRun = (bool) $this->option('dry-run');
-        $queued = $done = $skipped = 0;
-
-        foreach ($containers as $container) {
-            foreach ($container->assets('/', true) as $asset) {
-                /** @var Asset $asset */
-                if (! $settings->allows($asset)) {
-                    $skipped++;
-                } elseif (! $this->option('force') && $compressor->isCompressed($asset)) {
-                    $done++;
-                } else {
-                    $queued++;
-
-                    if (! $dryRun) {
-                        $compressor->queue($asset);
-                    }
-                }
-            }
-        }
-
         $this->components->info(sprintf(
-            '%s %d %s. %d compressed before, %d left out by the settings.',
+            '%s %d %s. %d compressed before, %d in the queue, %d left out by the settings.',
             $dryRun ? 'Would queue' : 'Queued',
-            $queued,
-            $queued === 1 ? 'asset' : 'assets',
-            $done,
-            $skipped,
+            $result['queued'],
+            $result['queued'] === 1 ? 'asset' : 'assets',
+            $result['compressed'],
+            $result['in_queue'],
+            $result['skipped'],
         ));
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The containers to go through, or null when the one asked for does not exist.
-     *
-     * @return iterable<int, Container>|null
-     */
-    protected function containers(): ?iterable
-    {
-        $handle = $this->argument('container');
-
-        if (! is_string($handle) || $handle === '') {
-            return AssetContainer::all();
-        }
-
-        $container = AssetContainer::find($handle);
-
-        return $container === null ? null : [$container];
     }
 }

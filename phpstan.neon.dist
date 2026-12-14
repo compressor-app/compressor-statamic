@@ -5,3 +5,5 @@ parameters:
     level: 6
     paths:
         - src
+    # Statamic documents some return types more narrowly than they are: Addon::get() can return null.
+    treatPhpDocTypesAsCertain: false

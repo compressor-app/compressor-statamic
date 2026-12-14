@@ -46,6 +46,8 @@ class CompressAsset implements ShouldQueue
 
         // Deleted or moved since the job was queued.
         if ($asset === null) {
+            $compressor->finished($this->container, $this->path);
+
             return;
         }
 
@@ -58,7 +60,11 @@ class CompressAsset implements ShouldQueue
             }
 
             $this->fail($e);
+
+            return;
         }
+
+        $compressor->finished($this->container, $this->path);
     }
 
     /**
@@ -73,6 +79,8 @@ class CompressAsset implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
+        app(AssetCompressor::class)->finished($this->container, $this->path);
+
         Log::warning(sprintf(
             'Compressor could not compress the asset "%s::%s": %s',
             $this->container,
