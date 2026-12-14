@@ -61,6 +61,10 @@ That is all: new uploads are compressed from now on. Without an API key the addo
 
 One button compresses everything that is not compressed yet; each container has its own. Users need the **Compressor** utility permission.
 
+### Asset list and asset editor
+
+The asset list of every container gets a "Compression" column that says what each file saved, for example "66% smaller, 413.9 KB saved". The asset editor shows the sizes before and after, the date, and whether the original is kept. The column is added in memory: your blueprint files are not changed. To leave it out, set `COMPRESSOR_SAVINGS_FIELD=false`.
+
 ### Report
 
 **Report** on the overview page opens the savings as a page of its own, made to be printed or saved as a PDF for a client: totals, containers, file types and the assets with the largest savings. **Export CSV** downloads one row for every compressed asset: container, path, type, size before and after, bytes and percent saved, date and the ID of the API job.

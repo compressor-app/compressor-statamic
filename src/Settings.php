@@ -88,6 +88,14 @@ class Settings
     }
 
     /**
+     * Whether the asset list and the asset editor show what compression saved.
+     */
+    public function showsSavings(): bool
+    {
+        return (bool) config('statamic.compressor.savings_field', true);
+    }
+
+    /**
      * The handles of the only containers that are compressed. Empty: all.
      *
      * @return array<int, string>

@@ -91,6 +91,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Savings In The Asset List
+    |--------------------------------------------------------------------------
+    |
+    | Adds a "Compression" column to the asset list and a panel to the asset
+    | editor that say what compression saved on each file. Nothing is written
+    | to your blueprints.
+    |
+    */
+
+    'savings_field' => env('COMPRESSOR_SAVINGS_FIELD', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | API Options
     |--------------------------------------------------------------------------
     |

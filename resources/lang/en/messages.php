@@ -97,6 +97,21 @@ return [
         'skipped' => '{1} 1 left out by the settings.|[2,*] :count left out by the settings.',
     ],
 
+    'savings' => [
+        'label' => 'Compression',
+        'short' => ':percent% smaller, :saved saved',
+        'none' => 'Not compressed',
+        'queued' => 'Waiting to be compressed',
+        'smallest' => 'Already as small as it gets',
+        'panel_none' => 'This file is not compressed. Use "Compress" in the actions menu.',
+        'panel_queued' => 'This file is waiting in the queue to be compressed.',
+        'panel_smallest' => 'Compression could not make this file smaller, so it was left as it is.',
+        'panel_percent' => ':percent% smaller',
+        'panel_sizes' => ':before before, :after now: :saved saved.',
+        'panel_at' => 'Compressed on :date.',
+        'panel_revert' => 'The original is kept. "Revert to original" in the actions menu puts it back.',
+    ],
+
     'revert' => [
         'title' => 'Revert to original',
         'button' => 'Revert|Revert :count assets',

@@ -11,12 +11,15 @@ use Compressor\Statamic\Console\RevertCommand;
 use Compressor\Statamic\Console\StatusCommand;
 use Compressor\Statamic\Events\AssetCompressed;
 use Compressor\Statamic\Events\AssetReverted;
+use Compressor\Statamic\Fieldtypes\Savings as SavingsFieldtype;
 use Compressor\Statamic\Http\UtilityController;
+use Compressor\Statamic\Listeners\AddSavingsField;
 use Compressor\Statamic\Listeners\CompressGlideImage;
 use Compressor\Statamic\Listeners\CompressUploadedAsset;
 use Compressor\Statamic\Listeners\FollowAsset;
 use Compressor\Statamic\Widgets\Compressor as CompressorWidget;
 use Illuminate\Support\Facades\Gate;
+use Statamic\Events\AssetContainerBlueprintFound;
 use Statamic\Events\AssetDeleted;
 use Statamic\Events\AssetReuploaded;
 use Statamic\Events\AssetSaving;
@@ -39,6 +42,11 @@ class ServiceProvider extends AddonServiceProvider
         AssetSaving::class => [FollowAsset::class],
         AssetDeleted::class => [FollowAsset::class],
         GlideImageGenerated::class => [CompressGlideImage::class],
+        AssetContainerBlueprintFound::class => [AddSavingsField::class],
+    ];
+
+    protected $fieldtypes = [
+        SavingsFieldtype::class,
     ];
 
     protected $actions = [
