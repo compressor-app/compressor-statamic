@@ -201,6 +201,8 @@ Compressor::assertCompressed('photos/me.jpg', 'assets');
 
 Questions and problems: [compressor.app/help](https://compressor.app/help), or an [issue](https://github.com/compressor-app/compressor-statamic/issues) in this repository.
 
+To report a security problem, see [SECURITY.md](https://github.com/compressor-app/compressor-statamic/blob/main/SECURITY.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
