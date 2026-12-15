@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/compressor-app/compressor-statamic/compare/v0.3.0...v0.3.1) (2026-12-15)
+
+
+### Continuous Integration
+
+* pin the GitHub Actions to commits, add Dependabot and a security policy ([c89faf5](https://github.com/compressor-app/compressor-statamic/commit/c89faf51f661d2f0647779e7055f1f14029d0771))
+
 ## [0.3.0](https://github.com/compressor-app/compressor-statamic/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
