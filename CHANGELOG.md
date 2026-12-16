@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/compressor-app/compressor-statamic/compare/v0.3.1...v0.3.2) (2026-12-16)
+
+
+### Miscellaneous Chores
+
+* point the homepage at the integration page ([3406162](https://github.com/compressor-app/compressor-statamic/commit/3406162b1ba10f6aef4091a0ac2fecdad9e704e6))
+
 ## [0.3.1](https://github.com/compressor-app/compressor-statamic/compare/v0.3.0...v0.3.1) (2026-12-15)
 
 
