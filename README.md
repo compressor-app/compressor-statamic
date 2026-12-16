@@ -4,10 +4,12 @@
 
 > **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-statamic)
 
+[![Watch the 32-second video: Compressor for Statamic](https://compressor.app/assets/images/videos/statamic-play.jpg)](https://compressor.app/videos/statamic)
+
 The official [Statamic](https://statamic.com) addon for the [Compressor API](https://compressor.app/docs/api/getting-started).
 Assets are compressed when they are uploaded, in a queued job, and replaced where they are stored. Images, video, audio and documents, on any disk your containers use: local, S3, R2 and the rest. The original of every file is kept, so any asset can be reverted.
 
-[Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/laravel) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
+[Laravel package](https://github.com/compressor-app/compressor-laravel) · [Overview and recipes](https://compressor.app/integrations/statamic) · [API reference](https://compressor.app/docs/api/getting-started) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
 
 - **On upload.** Every uploaded or reuploaded asset is queued for compression. The upload itself never waits and never fails because of it.
 - **In place.** The asset keeps its path, so every reference to it stays valid. Its meta data is updated and its Glide cache is cleared.
